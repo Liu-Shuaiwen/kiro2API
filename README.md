@@ -147,6 +147,10 @@ npm run build
 npm start
 ```
 
+#### Windows 快速启动（推荐）
+
+双击运行 `start-ui.bat` 文件，会自动启动服务器并打开管理界面。
+
 服务器启动后会显示：
 
 ```
@@ -155,7 +159,32 @@ npm start
 [INFO] Admin endpoints: /admin/auth/kiro/social/start, ...
 ```
 
-### 6. 测试 API
+### 6. 访问管理界面
+
+服务器启动后，在浏览器中打开：
+
+```
+http://localhost:3000
+```
+
+或者使用快速启动脚本（Windows）：
+
+```bash
+# 双击运行
+start-ui.bat
+```
+
+**Web 管理界面功能：**
+
+- 📊 **系统状态监控** - 实时查看服务器和认证状态
+- 💳 **使用额度查看** - 查看剩余 Credits 和试用期限
+- 🔐 **可视化认证** - 通过界面完成 OAuth 认证流程
+- 🧪 **API 测试工具** - 在线测试聊天补全功能
+- 🤖 **模型列表** - 查看所有可用的 AI 模型
+
+### 7. 命令行测试（可选）
+
+如果你更喜欢使用命令行，也可以通过 curl 测试：
 
 #### 检查健康状态
 
@@ -257,14 +286,29 @@ curl http://localhost:3000/v1/chat/completions \
 ```
 
 **支持的模型：**
-- `claude-haiku-4-5`
-- `claude-sonnet-4-5`
-- `claude-sonnet-4-6`
-- `claude-opus-4-5`
-- `claude-opus-4-6`
+
+Claude 系列：
+- `claude-haiku-4-5` (200K tokens)
+- `claude-sonnet-4-5` (200K tokens)
+- `claude-sonnet-4-6` (200K tokens)
+- `claude-opus-4-5` (1M tokens)
+- `claude-opus-4-6` (1M tokens)
 - `claude-sonnet-4-5-20250929`
 - `claude-sonnet-4-20250514`
 - `claude-3-7-sonnet-20250219`
+
+DeepSeek 系列：
+- `deepseek-v3-2` (128K tokens) - 0.25x Credit
+
+MiniMax 系列：
+- `minimax-m2-5` (128K tokens) - 0.25x Credit
+- `minimax-m2-1` (128K tokens) - 0.15x Credit
+
+GLM 系列：
+- `glm-5` (128K tokens) - 0.5x Credit
+
+Qwen 系列：
+- `qwen3-coder-next` (128K tokens) - 0.05x Credit
 
 #### `POST /v1/responses`
 

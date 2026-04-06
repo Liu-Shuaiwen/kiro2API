@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiro2API 管理面板</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .status-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .status-item label {
+            display: block;
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .status-item .value {
+            color: #333;
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+
+        .status-item.success {
+            border-left-color: #28a745;
+        }
+
+        .status-item.warning {
+            border-left-color: #ffc107;
+        }
+
+        .status-item.error {
+            border-left-color: #dc3545;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .input-group input,
+        .input-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1em;
+        }
+
+        .input-group input:focus,
+        .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .progress-bar {
+            background: #e9ecef;
+            border-radius: 10px;
+            height: 30px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            transition: width 0.3s;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .model-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 12px;
+        }
+
+        .model-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.9em;
+            text-align: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+        }
+        
+        .model-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        .model-item strong {
+            display: block;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+        
+        .model-item small {
+            opacity: 0.9;
+            font-size: 0.85em;
+        }
+
+        .test-section {
+            margin-top: 20px;
+        }
+
+        .test-output {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            max-height: 500px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            border: 2px solid #333;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .test-output::-webkit-scrollbar {
+            width: 10px;
+        }
+        
+        .test-output::-webkit-scrollbar-track {
+            background: #2d2d2d;
+            border-radius: 5px;
+        }
+        
+        .test-output::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 5px;
+        }
+        
+        .test-output::-webkit-scrollbar-thumb:hover {
+            background: #777;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #e9ecef;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 1em;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom: 2px solid #667eea;
+            margin-bottom: -2px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Kiro2API 管理面板</h1>
+            <p>OpenAI 兼容的 Kiro API 代理服务</p>
+        </div>
+
+        <!-- 状态卡片 -->
+        <div class="card">
+            <h2>📊 系统状态</h2>
+            <div id="statusAlert"></div>
+            <div class="status-grid">
+                <div class="status-item" id="serverStatus">
+                    <label>服务器状态</label>
+                    <div class="value">检查中...</div>
+                </div>
+                <div class="status-item" id="authStatus">
+                    <label>认证状态</label>
+                    <div class="value">检查中...</div>
+                </div>
+                <div class="status-item" id="tokenExpiry">
+                    <label>Token 过期时间</label>
+                    <div class="value">-</div>
+                </div>
+                <div class="status-item" id="regionStatus">
+                    <label>服务区域</label>
+                    <div class="value">-</div>
+                </div>
+            </div>
+            <button class="btn" onclick="refreshStatus()">🔄 刷新状态</button>
+        </div>
+
+        <!-- 额度信息 -->
+        <div class="card">
+            <h2>💳 使用额度</h2>
+            <div id="usageAlert"></div>
+            <div class="status-grid">
+                <div class="status-item">
+                    <label>订阅类型</label>
+                    <div class="value" id="subscriptionType">-</div>
+                </div>
+                <div class="status-item">
+                    <label>已使用</label>
+                    <div class="value" id="usedCredits">-</div>
+                </div>
+                <div class="status-item">
+                    <label>剩余额度</label>
+                    <div class="value" id="remainingCredits">-</div>
+                </div>
+                <div class="status-item">
+                    <label>试用到期</label>
+                    <div class="value" id="trialExpiry">-</div>
+                </div>
+            </div>
+            <div id="usageProgress"></div>
+            <button class="btn" onclick="refreshUsage()">🔄 刷新额度</button>
+        </div>
+
+        <!-- 认证管理 -->
+        <div class="card">
+            <h2>🔐 认证管理</h2>
+            <div id="authAlert"></div>
+            
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('social')">Social OAuth</button>
+                <button class="tab" onclick="switchTab('builderid')">Builder ID</button>
+                <button class="tab" onclick="switchTab('refresh')">刷新 Token</button>
+            </div>
+
+            <div id="social-tab" class="tab-content active">
+                <div class="input-group">
+                    <label>选择提供商</label>
+                    <select id="oauthProvider">
+                        <option value="google">Google</option>
+                        <option value="github">GitHub</option>
+                    </select>
+                </div>
+                <button class="btn btn-success" onclick="startSocialAuth()">🚀 开始 Social 认证</button>
+            </div>
+
+            <div id="builderid-tab" class="tab-content">
+                <div class="input-group">
+                    <label>Start URL</label>
+                    <input type="text" id="startUrl" value="https://view.awsapps.com/start" />
+                </div>
+                <button class="btn btn-success" onclick="startBuilderIdAuth()">🚀 开始 Builder ID 认证</button>
+            </div>
+
+            <div id="refresh-tab" class="tab-content">
+                <p style="margin-bottom: 15px;">刷新当前的访问令牌，延长使用时间。</p>
+                <button class="btn btn-success" onclick="refreshToken()">🔄 刷新访问令牌</button>
+            </div>
+        </div>
+
+        <!-- API 测试 -->
+        <div class="card">
+            <h2>🧪 API 测试</h2>
+            <div id="testAlert"></div>
+            
+            <div class="input-group">
+                <label>选择模型</label>
+                <select id="testModel">
+                    <optgroup label="Claude 系列">
+                        <option value="claude-sonnet-4-5">claude-sonnet-4-5</option>
+                        <option value="claude-sonnet-4-6">claude-sonnet-4-6</option>
+                        <option value="claude-haiku-4-5">claude-haiku-4-5</option>
+                        <option value="claude-opus-4-5">claude-opus-4-5</option>
+                        <option value="claude-opus-4-6">claude-opus-4-6</option>
+                    </optgroup>
+                    <optgroup label="DeepSeek 系列">
+                        <option value="deepseek-v3-2">deepseek-v3-2</option>
+                    </optgroup>
+                    <optgroup label="MiniMax 系列">
+                        <option value="minimax-m2-5">minimax-m2-5</option>
+                        <option value="minimax-m2-1">minimax-m2-1</option>
+                    </optgroup>
+                    <optgroup label="GLM 系列">
+                        <option value="glm-5">glm-5</option>
+                    </optgroup>
+                    <optgroup label="Qwen 系列">
+                        <option value="qwen3-coder-next">qwen3-coder-next</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label>测试消息</label>
+                <input type="text" id="testMessage" value="你好，请用一句话介绍你自己" />
+            </div>
+
+            <div class="input-group">
+                <label>
+                    <input type="checkbox" id="testStream" checked /> 使用流式响应
+                </label>
+            </div>
+
+            <button class="btn btn-success" onclick="testAPI()">▶️ 发送测试请求</button>
+            <button class="btn btn-secondary" onclick="clearTestOutput()">🗑️ 清空输出</button>
+            <button class="btn" onclick="copyTestOutput()">📋 复制输出</button>
+
+            <div class="test-section">
+                <h3>输出结果：</h3>
+                <div class="test-output" id="testOutput">等待测试...</div>
+            </div>
+        </div>
+
+        <!-- 可用模型 -->
+        <div class="card">
+            <h2>🤖 可用模型</h2>
+            <div id="modelsList" class="model-list">
+                <div class="model-item">加载中...</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

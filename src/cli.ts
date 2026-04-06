@@ -13,6 +13,7 @@ function usage(): never {
   kiro2api auth social [--provider google|github]
   kiro2api auth builder-id [--start-url https://view.awsapps.com/start]
   kiro2api auth refresh
+  kiro2api usage
   kiro2api doctor`);
   process.exit(1);
 }

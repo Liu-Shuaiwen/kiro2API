@@ -1,4 +1,6 @@
 ﻿import http, { type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fetch as undiciFetch } from "undici";
 import { loadConfig } from "./config.js";
 import { Logger } from "./logger.js";
@@ -52,6 +54,33 @@ function sendError(res: ServerResponse, error: unknown): void {
   sendJson(res, 500, { error: { code: "internal_error", message } });
 }
 
+async function serveStaticFile(res: ServerResponse, filePath: string): Promise<void> {
+  try {
+    const content = await readFile(filePath);
+    const ext = filePath.split('.').pop()?.toLowerCase();
+    const contentTypes: Record<string, string> = {
+      'html': 'text/html; charset=utf-8',
+      'js': 'application/javascript; charset=utf-8',
+      'css': 'text/css; charset=utf-8',
+      'json': 'application/json; charset=utf-8',
+      'png': 'image/png',
+      'jpg': 'image/jpeg',
+      'jpeg': 'image/jpeg',
+      'gif': 'image/gif',
+      'svg': 'image/svg+xml',
+    };
+    
+    res.writeHead(200, {
+      'content-type': contentTypes[ext || 'html'] || 'application/octet-stream',
+      'content-length': content.length,
+    });
+    res.end(content);
+  } catch (error) {
+    res.writeHead(404, { 'content-type': 'text/plain' });
+    res.end('File not found');
+  }
+}
+
 export function createRuntime(
   config: AppConfig = loadConfig(),
   options: {
@@ -81,6 +110,17 @@ export function createRuntime(
         return;
       }
 
+      // 静态文件服务
+      if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) {
+        await serveStaticFile(res, join(process.cwd(), "public", "index.html"));
+        return;
+      }
+      
+      if (req.method === "GET" && url.pathname.startsWith("/app.")) {
+        await serveStaticFile(res, join(process.cwd(), "public", url.pathname));
+        return;
+      }
+
       if (url.pathname.startsWith("/admin/")) {
         if (resolveAdminToken(req) !== config.adminToken) {
           throw new AppError(401, "unauthorized", "Admin token is invalid or missing.");
@@ -105,6 +145,11 @@ export function createRuntime(
         }
         if (req.method === "POST" && url.pathname === "/admin/credentials/refresh") {
           sendJson(res, 200, { credential: await refreshCredential(services) });
+          return;
+        }
+        if (req.method === "GET" && url.pathname === "/admin/usage") {
+          const usage = await services.kiroClient.getUsageLimits();
+          sendJson(res, 200, usage);
           return;
         }
 
