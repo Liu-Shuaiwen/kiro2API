@@ -452,4 +452,107 @@ window.addEventListener('DOMContentLoaded', () => {
     refreshStatus();
     refreshUsage();
     loadModels();
+    refreshCloudflaredStatus();
 });
+
+// Cloudflared 相关函数
+async function refreshCloudflaredStatus() {
+    try {
+        const res = await fetch(`${API_BASE}/admin/cloudflared/status`, {
+            headers: { 'Authorization': `Bearer ${ADMIN_TOKEN}` }
+        });
+        
+        if (res.ok) {
+            const status = await res.json();
+            updateCloudflaredUI(status);
+        } else {
+            // Cloudflared 未启用
+            document.getElementById('tunnelStatus').textContent = '未启用';
+            document.getElementById('tunnelUrl').textContent = '-';
+        }
+    } catch (error) {
+        console.error('获取 Cloudflared 状态失败:', error);
+    }
+}
+
+function updateCloudflaredUI(status) {
+    const statusEl = document.getElementById('tunnelStatus');
+    const urlEl = document.getElementById('tunnelUrl');
+    const startBtn = document.getElementById('startTunnelBtn');
+    const stopBtn = document.getElementById('stopTunnelBtn');
+    
+    if (status.running) {
+        statusEl.textContent = '✅ 运行中';
+        statusEl.style.color = '#28a745';
+        urlEl.innerHTML = status.url 
+            ? `<a href="${status.url}" target="_blank">${status.url}</a>` 
+            : '等待 URL...';
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+    } else {
+        statusEl.textContent = status.error ? `❌ 错误: ${status.error}` : '⭕ 未运行';
+        statusEl.style.color = status.error ? '#dc3545' : '#6c757d';
+        urlEl.textContent = '-';
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+    }
+}
+
+async function startTunnel() {
+    try {
+        showAlert('tunnelAlert', '🔄 正在启动隧道...', 'info');
+        
+        const res = await fetch(`${API_BASE}/admin/cloudflared/start`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${ADMIN_TOKEN}` }
+        });
+        
+        const status = await res.json();
+        
+        if (res.ok && status.running) {
+            showAlert('tunnelAlert', `✅ 隧道启动成功！URL: ${status.url}`, 'success');
+            updateCloudflaredUI(status);
+        } else {
+            showAlert('tunnelAlert', `❌ 启动失败: ${status.error || '未知错误'}`, 'error');
+        }
+    } catch (error) {
+        showAlert('tunnelAlert', `❌ 请求失败: ${error.message}`, 'error');
+    }
+}
+
+async function stopTunnel() {
+    try {
+        showAlert('tunnelAlert', '🔄 正在停止隧道...', 'info');
+        
+        const res = await fetch(`${API_BASE}/admin/cloudflared/stop`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${ADMIN_TOKEN}` }
+        });
+        
+        if (res.ok) {
+            showAlert('tunnelAlert', '✅ 隧道已停止', 'success');
+            await refreshCloudflaredStatus();
+        } else {
+            showAlert('tunnelAlert', '❌ 停止失败', 'error');
+        }
+    } catch (error) {
+        showAlert('tunnelAlert', `❌ 请求失败: ${error.message}`, 'error');
+    }
+}
+
+async function copyTunnelUrl() {
+    const urlEl = document.getElementById('tunnelUrl');
+    const url = urlEl.textContent;
+    
+    if (url === '-' || url === '等待 URL...') {
+        showAlert('tunnelAlert', '⚠️ 没有可复制的 URL', 'error');
+        return;
+    }
+    
+    try {
+        await navigator.clipboard.writeText(url);
+        showAlert('tunnelAlert', '✅ URL 已复制到剪贴板', 'success');
+    } catch (error) {
+        showAlert('tunnelAlert', '❌ 复制失败: ' + error.message, 'error');
+    }
+}

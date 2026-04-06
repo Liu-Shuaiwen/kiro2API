@@ -15,6 +15,7 @@ import { buildResponsesResponse, streamResponses } from "./openai/responses.js";
 import { normalizeChatRequest, normalizeResponsesRequest } from "./openai/normalize.js";
 import { getTask, currentCredential, refreshCredential, startBuilderIdAuth, startSocialAuth } from "./admin/handlers.js";
 import { endSse, getBearerToken, openSse, readJsonBody, sendJson, writeSse } from "./utils/http.js";
+import { CloudflaredService } from "./utils/cloudflared.js";
 import type { AppConfig, AppServices } from "./types.js";
 
 export interface Runtime {
@@ -22,6 +23,7 @@ export interface Runtime {
   logger: Logger;
   services: AppServices;
   server: Server;
+  cloudflaredService?: CloudflaredService;
 }
 
 function resolveAdminToken(req: IncomingMessage): string | null {
@@ -95,7 +97,13 @@ export function createRuntime(
   const credentialStore = options.services?.credentialStore || new CredentialStore(config, logger);
   const oauthService = options.services?.oauthService || new KiroOAuthService(config, logger, credentialStore, taskStore, fetchImpl);
   const kiroClient = options.services?.kiroClient || new KiroClient(config, logger, credentialStore, oauthService, fetchImpl);
-  const services: AppServices = { credentialStore, oauthService, kiroClient };
+  
+  // Initialize Cloudflared service if enabled
+  const cloudflaredService = config.cloudflared.enabled 
+    ? new CloudflaredService(config.cloudflared, config.port, logger)
+    : undefined;
+  
+  const services: AppServices = { credentialStore, oauthService, kiroClient, cloudflaredService };
   const server = http.createServer(async (req, res) => {
     setCors(res);
     if (req.method === "OPTIONS") {
@@ -150,6 +158,30 @@ export function createRuntime(
         if (req.method === "GET" && url.pathname === "/admin/usage") {
           const usage = await services.kiroClient.getUsageLimits();
           sendJson(res, 200, usage);
+          return;
+        }
+        if (req.method === "POST" && url.pathname === "/admin/cloudflared/start") {
+          if (!cloudflaredService) {
+            throw new AppError(400, "cloudflared_disabled", "Cloudflared is not enabled");
+          }
+          const status = await cloudflaredService.start();
+          sendJson(res, 200, status);
+          return;
+        }
+        if (req.method === "POST" && url.pathname === "/admin/cloudflared/stop") {
+          if (!cloudflaredService) {
+            throw new AppError(400, "cloudflared_disabled", "Cloudflared is not enabled");
+          }
+          await cloudflaredService.stop();
+          sendJson(res, 200, { success: true });
+          return;
+        }
+        if (req.method === "GET" && url.pathname === "/admin/cloudflared/status") {
+          if (!cloudflaredService) {
+            throw new AppError(400, "cloudflared_disabled", "Cloudflared is not enabled");
+          }
+          const status = cloudflaredService.getStatus();
+          sendJson(res, 200, status);
           return;
         }
 
@@ -218,7 +250,7 @@ export function createRuntime(
     }
   });
 
-  return { config, logger, services, server };
+  return { config, logger, services, server, cloudflaredService };
 }
 
 

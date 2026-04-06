@@ -29,6 +29,13 @@ function makeConfig(tempDir: string, overrides: Partial<AppConfig> = {}): AppCon
     baseUrlTemplate: "https://q.{{region}}.amazonaws.com/generateAssistantResponse",
     usageLimitsPathName: "getUsageLimits",
     defaultModel: "claude-sonnet-4-5",
+    cloudflared: {
+      enabled: false,
+      mode: "named",
+      autoStart: false,
+      logLevel: "info",
+      path: "cloudflared",
+    },
     ...overrides,
   };
 }

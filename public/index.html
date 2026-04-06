@@ -391,6 +391,36 @@
             <button class="btn" onclick="refreshUsage()">🔄 刷新额度</button>
         </div>
 
+        <!-- Cloudflared 隧道 -->
+        <div class="card">
+            <h2>🌐 Cloudflared 内网穿透</h2>
+            <div id="tunnelAlert"></div>
+            <div class="status-grid">
+                <div class="status-item">
+                    <label>隧道状态</label>
+                    <div class="value" id="tunnelStatus">检查中...</div>
+                </div>
+                <div class="status-item" style="grid-column: span 2;">
+                    <label>公网访问地址</label>
+                    <div class="value" id="tunnelUrl">-</div>
+                </div>
+            </div>
+            <button class="btn btn-success" id="startTunnelBtn" onclick="startTunnel()">🚀 启动隧道</button>
+            <button class="btn btn-danger" id="stopTunnelBtn" onclick="stopTunnel()" disabled>⏹️ 停止隧道</button>
+            <button class="btn" onclick="refreshCloudflaredStatus()">🔄 刷新状态</button>
+            <button class="btn btn-secondary" onclick="copyTunnelUrl()">📋 复制 URL</button>
+            
+            <div style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; border-left: 4px solid #17a2b8;">
+                <h4 style="margin-bottom: 10px; color: #333;">💡 使用说明</h4>
+                <ul style="margin-left: 20px; color: #666; line-height: 1.8;">
+                    <li>启动隧道后，会生成一个公网可访问的 HTTPS 地址</li>
+                    <li>通过这个地址，任何人都可以访问你的本地服务</li>
+                    <li>命名隧道模式需要配置 CLOUDFLARED_TOKEN</li>
+                    <li>快速隧道模式无需配置，但每次重启 URL 会变化</li>
+                </ul>
+            </div>
+        </div>
+
         <!-- 认证管理 -->
         <div class="card">
             <h2>🔐 认证管理</h2>
@@ -463,10 +493,9 @@
                 <input type="text" id="testMessage" value="你好，请用一句话介绍你自己" />
             </div>
 
-            <div class="input-group">
-                <label>
-                    <input type="checkbox" id="testStream" checked /> 使用流式响应
-                </label>
+            <div class="input-group" style="display: flex; align-items: center;">
+                <input type="checkbox" id="testStream" checked style="width: auto; margin-right: 8px;" />
+                <label style="margin-bottom: 0;">使用流式响应</label>
             </div>
 
             <button class="btn btn-success" onclick="testAPI()">▶️ 发送测试请求</button>

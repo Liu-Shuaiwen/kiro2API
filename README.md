@@ -12,6 +12,7 @@
 - ✅ 自动 Token 刷新
 - ✅ 代理支持
 - ✅ 完整的 TypeScript 类型支持
+- ✅ **Cloudflared 内网穿透**（新功能）- 让本地服务可从公网访问
 
 ## 系统要求
 
@@ -159,7 +160,41 @@ npm start
 [INFO] Admin endpoints: /admin/auth/kiro/social/start, ...
 ```
 
-### 6. 访问管理界面
+### 6. （可选）配置 Cloudflared 内网穿透
+
+如果你想让本地服务可以从公网访问（例如：远程测试、分享给团队），可以启用 Cloudflared 功能。
+
+**快速配置：**
+
+1. 安装 cloudflared：
+   ```bash
+   # Windows
+   winget install --id Cloudflare.cloudflared
+   
+   # macOS
+   brew install cloudflare/cloudflare/cloudflared
+   
+   # Linux
+   wget https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+   sudo dpkg -i cloudflared-linux-amd64.deb
+   ```
+
+2. 获取 Cloudflare Tunnel Token：
+   - 访问 https://one.dash.cloudflare.com/
+   - 创建隧道并复制 Token
+
+3. 在 `.env` 中添加配置：
+   ```bash
+   CLOUDFLARED_ENABLED=true
+   CLOUDFLARED_TOKEN=eyJhIjoixxxxxxxx
+   CLOUDFLARED_AUTO_START=true
+   ```
+
+4. 重启服务，会自动生成公网访问地址
+
+**详细配置请查看：** [快速开始-Cloudflared.md](./快速开始-Cloudflared.md) 或 [CLOUDFLARED配置说明.md](./CLOUDFLARED配置说明.md)
+
+### 7. 访问管理界面
 
 服务器启动后，在浏览器中打开：
 
@@ -181,8 +216,9 @@ start-ui.bat
 - 🔐 **可视化认证** - 通过界面完成 OAuth 认证流程
 - 🧪 **API 测试工具** - 在线测试聊天补全功能
 - 🤖 **模型列表** - 查看所有可用的 AI 模型
+- 🌐 **Cloudflared 控制** - 启动/停止内网穿透隧道
 
-### 7. 命令行测试（可选）
+### 8. 命令行测试（可选）
 
 如果你更喜欢使用命令行，也可以通过 curl 测试：
 
@@ -366,6 +402,62 @@ Qwen 系列：
 
 刷新当前凭证。
 
+#### `GET /admin/usage`
+
+获取使用额度信息。
+
+#### `POST /admin/cloudflared/start`
+
+启动 Cloudflared 隧道。
+
+#### `POST /admin/cloudflared/stop`
+
+停止 Cloudflared 隧道。
+
+#### `GET /admin/cloudflared/status`
+
+获取 Cloudflared 隧道状态。
+
+## Cloudflared 内网穿透
+
+Kiro2API 支持通过 Cloudflared 将本地服务暴露到公网，无需公网 IP 或端口映射。
+
+### 使用场景
+
+- 🌍 远程访问本地开发环境
+- 👥 分享 API 给团队成员测试
+- 📱 在移动设备上测试
+- 🔗 集成到 Webhook 服务
+
+### 快速开始
+
+查看详细文档：
+- [快速开始指南](./快速开始-Cloudflared.md) - 三步快速配置
+- [完整配置说明](./CLOUDFLARED配置说明.md) - 详细配置选项和故障排查
+
+### 基本配置
+
+```bash
+# .env 文件
+CLOUDFLARED_ENABLED=true
+CLOUDFLARED_MODE=named
+CLOUDFLARED_TOKEN=your-cloudflare-tunnel-token
+CLOUDFLARED_AUTO_START=true
+```
+
+启动后会自动生成公网 HTTPS 地址，例如：
+```
+https://abc-xyz-123.trycloudflare.com
+```
+
+### 管理界面控制
+
+在 Web 管理界面中，可以：
+- 查看隧道状态和公网 URL
+- 一键启动/停止隧道
+- 复制公网地址
+- 查看使用说明
+
 ## CLI 命令
 
 ### 认证管理
@@ -485,6 +577,12 @@ npm run cli -- auth social
 | `TOKEN_REFRESH_TIMEOUT_MS` | `15000` | Token 刷新超时 |
 | `RETRY_BASE_DELAY_MS` | `1000` | 重试基础延迟 |
 | `MAX_NETWORK_RETRIES` | `2` | 最大网络重试次数 |
+| `CLOUDFLARED_ENABLED` | `false` | 是否启用 Cloudflared |
+| `CLOUDFLARED_MODE` | `named` | 隧道模式（named/quick） |
+| `CLOUDFLARED_TOKEN` | - | Cloudflare Tunnel Token |
+| `CLOUDFLARED_PATH` | `cloudflared` | cloudflared 可执行文件路径 |
+| `CLOUDFLARED_AUTO_START` | `false` | 是否自动启动隧道 |
+| `CLOUDFLARED_LOG_LEVEL` | `info` | Cloudflared 日志级别 |
 
 ## 许可证
 

@@ -28,3 +28,7 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+# Cloudflared executable
+cloudflared.exe
+cloudflared

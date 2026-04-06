@@ -2,6 +2,15 @@
 
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
+export interface CloudflaredConfig {
+  enabled: boolean;
+  mode: "quick" | "named";
+  token?: string;
+  path?: string;
+  autoStart: boolean;
+  logLevel: string;
+}
+
 export interface AppConfig {
   host: string;
   port: number;
@@ -26,6 +35,7 @@ export interface AppConfig {
   baseUrlTemplate: string;
   usageLimitsPathName: string;
   defaultModel: OpenAIModelId;
+  cloudflared: CloudflaredConfig;
 }
 
 export interface JsonObject {
@@ -227,10 +237,26 @@ export interface KiroResponseEnvelope {
   contextUsagePercentage?: number;
 }
 
+export interface CloudflaredStatus {
+  running: boolean;
+  url?: string;
+  mode?: "quick" | "named";
+  startedAt?: string;
+  error?: string;
+}
+
+export interface CloudflaredServiceLike {
+  start(): Promise<CloudflaredStatus>;
+  stop(): Promise<void>;
+  getStatus(): CloudflaredStatus;
+  isRunning(): boolean;
+}
+
 export interface AppServices {
   credentialStore: CredentialStoreLike;
   oauthService: OAuthServiceLike;
   kiroClient: KiroClientLike;
+  cloudflaredService?: CloudflaredServiceLike;
 }
 
 export interface CredentialStoreLike {

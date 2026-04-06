@@ -64,5 +64,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     baseUrlTemplate: env.KIRO_BASE_URL_TEMPLATE || "https://q.{{region}}.amazonaws.com/generateAssistantResponse",
     usageLimitsPathName: "getUsageLimits",
     defaultModel: DEFAULT_MODEL,
+    cloudflared: {
+      enabled: env.CLOUDFLARED_ENABLED === "true",
+      mode: (env.CLOUDFLARED_MODE as "quick" | "named") || "named",
+      token: env.CLOUDFLARED_TOKEN || undefined,
+      path: env.CLOUDFLARED_PATH || "cloudflared",
+      autoStart: env.CLOUDFLARED_AUTO_START === "true",
+      logLevel: env.CLOUDFLARED_LOG_LEVEL || "info",
+    },
   };
 }
