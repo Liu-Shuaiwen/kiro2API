@@ -1,0 +1,28 @@
+{
+    "name": "kiro2api",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "description": "Kiro-only OpenAI-compatible API proxy with CLI and HTTP auth management.",
+    "bin": {
+        "kiro2api": "./dist/src/cli.js"
+    },
+    "scripts": {
+        "build": "tsc -p tsconfig.json",
+        "dev": "tsx src/index.ts",
+        "start": "node dist/src/index.js",
+        "cli": "tsx src/cli.ts",
+        "test": "node --import tsx --test tests/**/*.test.ts"
+    },
+    "engines": {
+        "node": ">=24"
+    },
+    "devDependencies": {
+        "@types/node": "^24.6.0",
+        "tsx": "^4.20.6",
+        "typescript": "^5.9.3"
+    },
+    "dependencies": {
+        "undici": "^8.0.2"
+    }
+}
