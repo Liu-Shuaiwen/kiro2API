@@ -36,6 +36,14 @@ export class CloudflaredService {
       this.process = spawn(this.config.path || "cloudflared", args, {
         stdio: ["ignore", "pipe", "pipe"],
         shell: false,
+        env: {
+          ...process.env,
+          // Clear proxy settings for cloudflared to avoid connection issues
+          HTTP_PROXY: "",
+          HTTPS_PROXY: "",
+          http_proxy: "",
+          https_proxy: "",
+        },
       });
 
       this.status = {
@@ -130,13 +138,13 @@ export class CloudflaredService {
     this.process.stdout?.on("data", (data: Buffer) => {
       const output = data.toString();
       this.outputBuffer += output;
-      this.logger.debug(`[Cloudflared] ${output.trim()}`);
+      this.logger.info(`[Cloudflared stdout] ${output.trim()}`);
     });
 
     this.process.stderr?.on("data", (data: Buffer) => {
       const output = data.toString();
       this.outputBuffer += output;
-      this.logger.debug(`[Cloudflared] ${output.trim()}`);
+      this.logger.info(`[Cloudflared stderr] ${output.trim()}`);
     });
 
     this.process.on("error", (error) => {
@@ -162,8 +170,18 @@ export class CloudflaredService {
 
     return new Promise((resolve, reject) => {
       const checkInterval = setInterval(() => {
-        // Check for URL in output buffer
-        const urlMatch = this.outputBuffer.match(/https:\/\/[a-zA-Z0-9-]+\.trycloudflare\.com/);
+        // Check for quick tunnel URL in the "Your quick Tunnel has been created" message
+        // This pattern matches URLs like: https://fire-barnes-albuquerque-markers.trycloudflare.com
+        // But excludes https://api.trycloudflare.com (which appears in error messages)
+        const quickTunnelMatch = this.outputBuffer.match(/Your quick Tunnel has been created.*?\n.*?(https:\/\/[a-zA-Z0-9-]+\.trycloudflare\.com)/s);
+        if (quickTunnelMatch && quickTunnelMatch[1]) {
+          clearInterval(checkInterval);
+          resolve(quickTunnelMatch[1]);
+          return;
+        }
+
+        // Fallback: match any trycloudflare.com URL that's NOT api.trycloudflare.com
+        const urlMatch = this.outputBuffer.match(/https:\/\/(?!api\.)[a-zA-Z0-9-]+\.trycloudflare\.com/);
         if (urlMatch) {
           clearInterval(checkInterval);
           resolve(urlMatch[0]);

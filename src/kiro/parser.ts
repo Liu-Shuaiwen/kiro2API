@@ -154,8 +154,11 @@ export class RawKiroStreamParser {
         events.push({ type: "tool_start", id: payload.toolUseId, name: payload.name });
       }
 
-      if (typeof payload.input === "string" && this.activeToolId) {
-        events.push({ type: "tool_delta", id: this.activeToolId, argumentsDelta: payload.input });
+      if (payload.input !== undefined && this.activeToolId) {
+        const delta = typeof payload.input === "string"
+          ? payload.input
+          : JSON.stringify(payload.input);
+        events.push({ type: "tool_delta", id: this.activeToolId, argumentsDelta: delta });
       }
 
       if (payload.stop !== undefined && this.activeToolId) {

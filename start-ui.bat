@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 echo 正在启动 Kiro2API 服务器...
 start /B npm start
 timeout /t 3 /nobreak >nul

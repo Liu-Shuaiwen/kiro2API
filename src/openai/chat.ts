@@ -7,7 +7,7 @@ function toOpenAIToolCalls(toolCalls: ParsedToolCall[]) {
     type: "function",
     function: {
       name: toolCall.name,
-      arguments: toolCall.arguments,
+      arguments: toolCall.arguments || "{}",
     },
   }));
 }
